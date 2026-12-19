@@ -1,0 +1,29 @@
+# Reusable workflow: cargo-deny (licences, advisories, bans, sources) with the calling
+# repository's deny.toml. The licence allow-list keeps copyleft code out of the product
+# (AGENTS.md rule 8: no GPL/LGPL/AGPL linked, so the commercial licence stays possible).
+#
+#   jobs:
+#     deny:
+#       uses: jouleon/jouleon-ci/.github/workflows/deny.yml@v1
+name: deny
+
+on:
+  workflow_call:
+    inputs:
+      command:
+        description: cargo-deny command, e.g. `check` or `check licenses`.
+        type: string
+        default: check
+
+permissions:
+  contents: read
+
+jobs:
+  deny:
+    name: cargo-deny (licences, advisories, bans, sources)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2
+        with:
+          command: ${{ inputs.command }}

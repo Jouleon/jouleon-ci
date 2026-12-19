@@ -1,0 +1,31 @@
+# CI of jouleon-ci itself: actionlint for the workflows (with shellcheck for run: blocks),
+# shellcheck for the scripts, JSON check of labels.json.
+name: lint
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: actionlint
+        run: |
+          curl -sSL https://github.com/rhysd/actionlint/releases/download/v1.7.7/actionlint_1.7.7_linux_amd64.tar.gz \
+            | tar xz actionlint
+          ./actionlint .github/workflows/*.yml templates/ci.yml
+      - name: shellcheck
+        run: shellcheck scripts/*.sh
+      - name: labels.json
+        run: jq -e 'all(.[]; has("name") and has("color") and has("description"))' labels.json
+      - name: Scripts dry run
+        run: |
+          scripts/labels.sh --dry-run jouleon/example > /dev/null
+          scripts/repo-settings.sh --dry-run --check "Rust (ubuntu-latest)" jouleon/example > /dev/null
