@@ -1,0 +1,17 @@
+[
+  {"name": "agent-task", "color": "5319e7", "description": "Task for a coding agent (docs/agents)"},
+  {"name": "cross-repo", "color": "b60205", "description": "Change spans several jouleon repositories; PRs link each other"},
+  {"name": "ci:full", "color": "0e8a16", "description": "PR runs the full CI (Windows, Android app) instead of Linux only"},
+  {"name": "role:core-solver", "color": "c5def5", "description": "Owner role: jouleon-core physics"},
+  {"name": "role:fem2d", "color": "c5def5", "description": "Owner role: 2D field solver"},
+  {"name": "role:flutter-app", "color": "c5def5", "description": "Owner role: Flutter app and jouleon-ffi"},
+  {"name": "role:integrator", "color": "c5def5", "description": "Owner role: contract files, CI, merge order"},
+  {"name": "role:interfaces", "color": "c5def5", "description": "Owner role: AI tools, MCP, CLI, Python"},
+  {"name": "role:library-io", "color": "c5def5", "description": "Owner role: part library and project files"},
+  {"name": "role:physics-verifier", "color": "c5def5", "description": "Owner role: independent physics verification"},
+  {"name": "role:test-engineer", "color": "c5def5", "description": "Owner role: independent tests"},
+  {"name": "status:ready", "color": "fbca04", "description": "Ready to start"},
+  {"name": "status:in-progress", "color": "fbca04", "description": "Being worked on"},
+  {"name": "status:blocked", "color": "fbca04", "description": "Waiting on something else"},
+  {"name": "phase:v3.0", "color": "1d76db", "description": "Milestone v3.0.0 split into repositories and Git support"}
+]

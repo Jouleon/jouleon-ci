@@ -1,0 +1,42 @@
+# Reusable workflow: `cargo check --locked --all-targets` with the minimum supported Rust
+# version. Keep `rust-version` in the calling repository's Cargo.toml equal to `toolchain`.
+#
+#   jobs:
+#     msrv:
+#       uses: jouleon/jouleon-ci/.github/workflows/msrv.yml@v1
+#       with:
+#         toolchain: "1.95"
+name: msrv
+
+on:
+  workflow_call:
+    inputs:
+      toolchain:
+        description: Minimum supported Rust version.
+        type: string
+        default: "1.95"
+      check-args:
+        description: Arguments of `cargo check` after `--locked`.
+        type: string
+        default: --all-targets
+
+permissions:
+  contents: read
+
+jobs:
+  msrv:
+    name: MSRV (Rust ${{ inputs.toolchain }})
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: ${{ inputs.toolchain }}
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      - name: cargo check (MSRV)
+        env:
+          ARGS: ${{ inputs.check-args }}
+        # Word splitting of ARGS is intended (a list of cargo arguments).
+        run: |
+          # shellcheck disable=SC2086
+          cargo check --locked $ARGS

@@ -1,0 +1,92 @@
+# Reusable workflow: cargo fmt, cargo clippy -D warnings and cargo test for one Rust repository
+# of the organisation jouleon. Called from a repository's own CI:
+#
+#   jobs:
+#     rust:
+#       uses: jouleon/jouleon-ci/.github/workflows/rust.yml@v1
+#       with:
+#         os: '["ubuntu-latest"]'
+#
+# All Jouleon repositories are public, so no token or secret is passed.
+name: rust
+
+on:
+  workflow_call:
+    inputs:
+      os:
+        description: JSON list of runners, e.g. '["ubuntu-latest","windows-latest"]'.
+        type: string
+        default: '["ubuntu-latest"]'
+      toolchain:
+        description: Rust toolchain for fmt, clippy and test.
+        type: string
+        default: stable
+      clippy-args:
+        description: Arguments between `cargo clippy` and `--` (packages, features, targets).
+        type: string
+        default: --all-targets
+      test-args:
+        description: Arguments of `cargo test` (packages, features).
+        type: string
+        default: ""
+      pre-test:
+        description: Optional shell command run after fmt and before clippy (Linux only), e.g.
+          `bash scripts/test-data.sh`.
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  # llama.cpp (jouleon-llm `local`) builds RelWithDebInfo in debug builds by default, about
+  # 1.3 GB per build tree; Release keeps the rust-cache entries small.
+  LLAMA_LIB_PROFILE: Release
+
+jobs:
+  rust:
+    name: Rust (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(inputs.os) }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: ${{ inputs.toolchain }}
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      # bindgen (llama.cpp) needs libclang; Windows runners have it under LLVM.
+      - name: libclang for bindgen (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          # shellcheck disable=SC2028
+          if [[ -f "/c/Program Files/LLVM/bin/libclang.dll" ]]; then
+            echo 'LIBCLANG_PATH=C:\Program Files\LLVM\bin' >> "$GITHUB_ENV"
+          fi
+      - run: cargo fmt --all --check
+      - name: Pre-test step
+        if: inputs.pre-test != '' && runner.os == 'Linux'
+        shell: bash
+        env:
+          PRE_TEST: ${{ inputs.pre-test }}
+        run: bash -c "$PRE_TEST"
+      - name: cargo clippy
+        shell: bash
+        env:
+          ARGS: ${{ inputs.clippy-args }}
+        # Word splitting of ARGS is intended (a list of cargo arguments).
+        run: |
+          # shellcheck disable=SC2086
+          cargo clippy $ARGS -- -D warnings
+      - name: cargo test
+        shell: bash
+        env:
+          ARGS: ${{ inputs.test-args }}
+        run: |
+          # shellcheck disable=SC2086
+          cargo test $ARGS

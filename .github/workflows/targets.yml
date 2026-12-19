@@ -1,0 +1,66 @@
+# Reusable workflow: `cargo check` for the portable targets (AGENTS.md rule 3: jouleon-core
+# compiles for aarch64-linux-android and wasm32-unknown-unknown). Apple targets are not
+# checked before milestone v4.0.0.
+#
+#   jobs:
+#     targets:
+#       uses: jouleon/jouleon-ci/.github/workflows/targets.yml@v1
+#       with:
+#         packages: -p jouleon-core
+name: targets
+
+on:
+  workflow_call:
+    inputs:
+      targets:
+        description: JSON list of Rust targets.
+        type: string
+        default: '["aarch64-linux-android","wasm32-unknown-unknown"]'
+      packages:
+        description: Package arguments of `cargo check`, e.g. `-p jouleon-core`. Empty = workspace.
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    name: Build check (${{ matrix.target }})
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(inputs.targets) }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          key: ${{ matrix.target }}
+      # C code in build scripts (cc-rs, CMake for llama.cpp) needs the NDK cross compiler that
+      # ubuntu-latest ships. API level 28 = the app's minSdk.
+      - name: Use the Android NDK C compiler
+        if: startsWith(matrix.target, 'aarch64-linux-android')
+        run: |
+          bin="$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          {
+            echo "CC_aarch64_linux_android=$bin/aarch64-linux-android28-clang"
+            echo "CXX_aarch64_linux_android=$bin/aarch64-linux-android28-clang++"
+            echo "AR_aarch64_linux_android=$bin/llvm-ar"
+            echo "ANDROID_NDK=$ANDROID_NDK_LATEST_HOME"
+            echo "ANDROID_API_LEVEL=28"
+          } >> "$GITHUB_ENV"
+      - name: cargo check
+        env:
+          TARGET: ${{ matrix.target }}
+          PACKAGES: ${{ inputs.packages }}
+        run: |
+          # shellcheck disable=SC2086
+          cargo check --target "$TARGET" $PACKAGES
